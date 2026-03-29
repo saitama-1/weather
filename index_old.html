@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thời Tiết</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sky: #b8d4f5;
+      --sky-dark: #7aaee8;
+      --cloud: #f0f6ff;
+      --text: #1a2a3a;
+      --text-muted: #5a7a9a;
+      --card: rgba(255,255,255,0.62);
+      --card-border: rgba(255,255,255,0.85);
+      --accent: #2563eb;
+      --sun: #f59e0b;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #c9dff7 0%, #daeafc 40%, #e8f2fa 70%, #f0f6ff 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem 4rem;
+      color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Decorative clouds */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before { width: 600px; height: 300px; top: -80px; left: -100px; }
+    body::after  { width: 500px; height: 250px; bottom: 0; right: -100px; }
+
+    .page { width: 100%; max-width: 480px; position: relative; z-index: 1; }
+
+    /* Header */
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+    }
+    .subtitle { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 2rem; }
+
+    /* Search */
+    .search-wrap {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.75rem;
+    }
+    .search-wrap input {
+      flex: 1;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 0 1.125rem;
+      height: 48px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9375rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-wrap input::placeholder { color: var(--text-muted); }
+    .search-wrap input:focus { border-color: var(--sky-dark); }
+
+    .search-wrap button {
+      height: 48px;
+      padding: 0 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .search-wrap button:hover { opacity: 0.88; }
+    .search-wrap button:active { transform: scale(0.97); }
+
+    /* Main card */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 1.75rem;
+      margin-bottom: 12px;
+      animation: fadeUp 0.35s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* City row */
+    .city-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+    }
+    .city-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .city-country {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .local-time {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Temp area */
+    .temp-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .weather-icon {
+      font-size: 4.5rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.12));
+    }
+    .temp-main {
+      font-family: 'Syne', sans-serif;
+      font-size: 5rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+    .temp-unit { font-size: 2rem; font-weight: 400; color: var(--text-muted); }
+
+    .weather-desc {
+      font-size: 1rem;
+      color: var(--text-muted);
+      text-transform: capitalize;
+      margin-bottom: 1.5rem;
+    }
+    .feels-like { font-size: 0.8rem; color: var(--text-muted); margin-left: 4px; }
+
+    /* Stats grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 14px;
+      padding: 0.875rem 0.75rem;
+      text-align: center;
+    }
+    .stat-icon { font-size: 1.25rem; margin-bottom: 4px; }
+    .stat-val {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+    .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Forecast row */
+    .forecast-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .fc-item {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 0.875rem 0.375rem;
+      text-align: center;
+      animation: fadeUp 0.4s ease both;
+    }
+    .fc-day { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .fc-icon { font-size: 1.5rem; margin-bottom: 4px; }
+    .fc-temp { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; }
+    .fc-low { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* Error / loading */
+    .message {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: 24px;
+      backdrop-filter: blur(16px);
+      animation: fadeUp 0.3s ease;
+    }
+    .message-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .message h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: 0.35rem; }
+    .message p { font-size: 0.875rem; color: var(--text-muted); }
+
+    /* API key notice */
+    .api-notice {
+      background: #fff7ed;
+      border: 1.5px solid #fed7aa;
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      font-size: 0.82rem;
+      color: #9a3412;
+      line-height: 1.6;
+      margin-bottom: 1.25rem;
+    }
+    .api-notice strong { font-weight: 500; }
+    .api-notice a { color: #2563eb; }
+
+    .hidden { display: none; }
+
+    @media (max-width: 400px) {
+      .temp-main { font-size: 4rem; }
+      .weather-icon { font-size: 3.5rem; }
+      .forecast-grid { grid-template-columns: repeat(5,1fr); gap: 5px; }
+      .fc-item { padding: 0.6rem 0.2rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <h1>🌤 Thời Tiết</h1>
+  <p class="subtitle">Nhập tên thành phố để xem thời tiết ngay</p>
+
+  <!-- API key notice — xoá đoạn này sau khi đã điền API key -->
+  <div class="api-notice" id="apiNotice">
+    <strong>⚠️ Bạn cần điền API key:</strong> Mở file này bằng VS Code, tìm dòng
+    <code>const API_KEY = 'YOUR_API_KEY'</code> và thay bằng key của bạn.<br>
+    Lấy miễn phí tại <a href="https://openweathermap.org/api" target="_blank">openweathermap.org</a> (đăng ký → My API Keys).
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="cityInput" placeholder="Hà Nội, Tokyo, Paris..." autocomplete="off" />
+    <button id="searchBtn">Tìm</button>
+  </div>
+
+  <div id="weatherCard" class="hidden"></div>
+  <div id="forecastWrap" class="hidden">
+    <p class="forecast-label">Dự báo 5 ngày</p>
+    <div class="forecast-grid" id="forecastGrid"></div>
+  </div>
+  <div id="messageBox" class="hidden"></div>
+
+</div>
+
+<script>
+  /* ============================================================
+     ĐỔI 'YOUR_API_KEY' thành API key của bạn từ openweathermap.org
+  ============================================================ */
+  const API_KEY = 'YOUR_API_KEY';
+
+  const ICONS = {
+    '01d':'☀️','01n':'🌙','02d':'⛅','02n':'⛅',
+    '03d':'☁️','03n':'☁️','04d':'☁️','04n':'☁️',
+    '09d':'🌧️','09n':'🌧️','10d':'🌦️','10n':'🌦️',
+    '11d':'⛈️','11n':'⛈️','13d':'❄️','13n':'❄️','50d':'🌫️','50n':'🌫️'
+  };
+
+  const DAYS = ['CN','T2','T3','T4','T5','T6','T7'];
+
+  const input     = document.getElementById('cityInput');
+  const searchBtn = document.getElementById('searchBtn');
+  const weatherCard= document.getElementById('weatherCard');
+  const forecastWrap=document.getElementById('forecastWrap');
+  const forecastGrid=document.getElementById('forecastGrid');
+  const messageBox= document.getElementById('messageBox');
+
+  function showMessage(icon, title, desc) {
+    weatherCard.classList.add('hidden');
+    forecastWrap.classList.add('hidden');
+    messageBox.classList.remove('hidden');
+    messageBox.innerHTML = `<div class="message-icon">${icon}</div><h2>${title}</h2><p>${desc}</p>`;
+    messageBox.className = 'message';
+  }
+
+  function showLoading() {
+    weatherCard.classList.add('hidden');
+    forecastWrap.classList.add('hidden');
+    messageBox.classList.remove('hidden');
+    messageBox.innerHTML = '<div class="message-icon">🔍</div><h2>Đang tìm...</h2><p>Chờ mình một xíu</p>';
+    messageBox.className = 'message';
+  }
+
+  async function getWeather(city) {
+    if (API_KEY === 'YOUR_API_KEY') {
+      showMessage('🔑','Chưa có API key','Xem hướng dẫn màu cam bên trên để lấy key miễn phí nhé!');
+      return;
+    }
+    showLoading();
+
+    try {
+      const [wRes, fRes] = await Promise.all([
+        fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric&lang=vi`),
+        fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric&lang=vi`)
+      ]);
+
+      if (!wRes.ok) {
+        if (wRes.status === 404) showMessage('🗺️','Không tìm thấy','Thử kiểm tra lại tên thành phố bằng tiếng Anh nhé. Ví dụ: Hanoi, Ho Chi Minh City');
+        else showMessage('⚠️','Lỗi API','Kiểm tra lại API key của bạn.');
+        return;
+      }
+
+      const w = await wRes.json();
+      const f = await fRes.json();
+      renderWeather(w);
+      renderForecast(f);
+    } catch(e) {
+      showMessage('📡','Mất kết nối','Kiểm tra internet rồi thử lại nhé.');
+    }
+  }
+
+  function renderWeather(w) {
+    const icon     = ICONS[w.weather[0].icon] || '🌡️';
+    const temp     = Math.round(w.main.temp);
+    const feels    = Math.round(w.main.feels_like);
+    const desc     = w.weather[0].description;
+    const humidity = w.main.humidity;
+    const wind     = Math.round(w.wind.speed * 3.6);
+    const vis      = w.visibility ? (w.visibility/1000).toFixed(1) : '—';
+    const country  = w.sys.country;
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    const dateStr = now.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'});
+
+    messageBox.classList.add('hidden');
+    weatherCard.classList.remove('hidden');
+    weatherCard.className = 'card';
+    weatherCard.innerHTML = `
+      <div class="city-row">
+        <div>
+          <div class="city-name">${w.name}</div>
+          <div class="city-country">${country} · ${dateStr}</div>
+        </div>
+        <div class="local-time">${timeStr}</div>
+      </div>
+      <div class="temp-row">
+        <div class="weather-icon">${icon}</div>
+        <div class="temp-main">${temp}<span class="temp-unit">°C</span></div>
+      </div>
+      <div class="weather-desc">${desc} <span class="feels-like">· cảm giác như ${feels}°C</span></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-icon">💧</div>
+          <div class="stat-val">${humidity}%</div>
+          <div class="stat-label">Độ ẩm</div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon">💨</div>
+          <div class="stat-val">${wind}</div>
+          <div class="stat-label">km/h</div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon">👁️</div>
+          <div class="stat-val">${vis}</div>
+          <div class="stat-label">km tầm nhìn</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderForecast(f) {
+    const daily = {};
+    f.list.forEach(item => {
+      const date = item.dt_txt.split(' ')[0];
+      if (!daily[date]) daily[date] = [];
+      daily[date].push(item);
+    });
+
+    const days = Object.keys(daily).slice(0, 5);
+    forecastGrid.innerHTML = '';
+    days.forEach((date, i) => {
+      const items = daily[date];
+      const temps = items.map(x => x.main.temp);
+      const maxT  = Math.round(Math.max(...temps));
+      const minT  = Math.round(Math.min(...temps));
+      const mid   = items[Math.floor(items.length/2)];
+      const icon  = ICONS[mid.weather[0].icon] || '🌡️';
+      const d     = new Date(date + 'T12:00:00');
+      const dayLabel = i === 0 ? 'Hôm nay' : DAYS[d.getDay()];
+
+      const el = document.createElement('div');
+      el.className = 'fc-item';
+      el.style.animationDelay = `${i * 0.06}s`;
+      el.innerHTML = `
+        <div class="fc-day">${dayLabel}</div>
+        <div class="fc-icon">${icon}</div>
+        <div class="fc-temp">${maxT}°</div>
+        <div class="fc-low">${minT}°</div>
+      `;
+      forecastGrid.appendChild(el);
+    });
+
+    forecastWrap.classList.remove('hidden');
+  }
+
+  searchBtn.addEventListener('click', () => {
+    const city = input.value.trim();
+    if (city) getWeather(city);
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const city = input.value.trim();
+      if (city) getWeather(city);
+    }
+  });
+
+  getWeather('Hanoi');
+</script>
+</body>
+</html>
