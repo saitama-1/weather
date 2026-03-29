@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Thời tiết Đa API</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="nav-bar">
+        <div class="tabs">
+            <button class="tab-btn active" data-provider="openweather">OpenWeather</button>
+            <button class="tab-btn" data-provider="openmeteo">Open-Meteo</button>
+            <button class="tab-btn" data-provider="weatherapi">WeatherAPI</button>
+            <button class="tab-btn" data-provider="tomorrow">Tomorrow.io</button>
+            <button class="tab-btn" data-provider="weatherstack">Weatherstack</button>
+        </div>
+    </nav>
+
+    <main class="content">
+        <div class="container">
+            <h1>Dự báo Thời tiết</h1>
+            <div class="search-box">
+                <input type="text" id="cityInput" placeholder="Nhập tên thành phố (vd: Hanoi)...">
+                <button id="searchBtn">Tìm kiếm</button>
+            </div>
+            
+            <div id="weatherResult" class="weather-card hidden">
+                <h2 id="cityName">Thành phố</h2>
+                <img id="weatherIcon" src="" alt="Icon thời tiết">
+                <div class="temp"><span id="temperature">--</span>°C</div>
+                <div id="description" class="description">Mô tả</div>
+                <div class="details">
+                    <p>Độ ẩm: <span id="humidity">--</span>%</p>
+                    <p>Gió: <span id="windSpeed">--</span> km/h</p>
+                </div>
+                <div class="provider-info">Nguồn: <span id="providerName">--</span></div>
+            </div>
+
+            <div id="errorMessage" class="error hidden"></div>
+            <div id="loading" class="loading hidden">Đang tải dữ liệu...</div>
+        </div>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
